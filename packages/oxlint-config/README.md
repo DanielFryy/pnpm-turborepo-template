@@ -16,13 +16,13 @@ Existing rules report warnings, while the five core shadcn rules report errors. 
 
 ## Fixing and formatting
 
-- `pnpm lint:fix` runs `oxlint . --fix --max-warnings 0` directly.
+- `pnpm lint` runs Oxlint. `pnpm lint:fix` applies native and convention-plugin safe fixes through Oxlint.
 - `pnpm format` runs Oxfmt directly; `pnpm check-format` checks its output.
 - `pnpm fix` and `pnpm exec turbo run quality:fix` run lint fixes, then formatting through Turbo task dependencies. They stop if unfixed lint violations remain. Fix tasks are uncached.
 - `pnpm exec turbo run quality` checks lint and formatting in parallel and caches successful results.
 - For a selected file, use `pnpm exec oxlint path/to/file.tsx --fix --max-warnings 0` and `pnpm exec oxfmt --write path/to/file.tsx`.
 
-There is no custom fix runner, file traversal, TypeScript AST parser, or source rewriting plugin. Only Oxlint and Oxfmt perform fixes. Suggestions and dangerous fixes are not enabled. Run `pnpm exec turbo run quality` after fixing to catch any issues exposed by formatting. These root tasks operate on the whole repository; package filters do not narrow them to individual workspaces.
+There is no custom fix runner or source-rewriting script. The TypeScript convention rules inspect Oxlint's AST and report through its plugin API. Only Oxlint and Oxfmt perform fixes. Suggestions and dangerous fixes are not enabled. Run `pnpm exec turbo run quality` after fixing to catch any issues exposed by formatting. These root tasks operate on the whole repository; package filters do not narrow them to individual workspaces.
 
 Oxfmt uses a 120-character width, double quotes, semicolons, two-space indentation, and no trailing commas. Format commands cover JavaScript, TypeScript, JSX, TSX, module variants, JSON, CSS, and Markdown; `.agents` is excluded. Oxfmt does not sort imports or Tailwind classes. Import ordering belongs to lint.
 
@@ -36,7 +36,7 @@ These established third-party checks use Oxlint's [JavaScript plugin support](ht
 | `eslint-plugin-import`     | Import groups, ordering, asset groups, and TypeScript alias resolution. |
 | `@next/eslint-plugin-next` | Relative destinations passed to `location.assign`.                      |
 
-`plugins.ts` exposes selected existing rules under `workspace`. It imports the ordering rule directly to avoid loading another lint engine. The pnpm override excludes that engine from plugin peer dependencies. These adapters do not implement custom convention rules or manually rewrite files.
+`plugins.ts` exposes selected existing rules under `workspace`. It imports the ordering rule directly to avoid loading another lint engine. The pnpm override excludes that engine from plugin peer dependencies. These adapters do not manually rewrite files. The separate `conventions.ts` plugin implements this repository's conventions.
 
 ## shadcn lint
 
@@ -50,11 +50,26 @@ Adjust rules in `base.ts` for the repository, `next.ts` for both apps, `react-in
 
 Run `pnpm lint` or `pnpm exec turbo run quality` from the repository root. To check one workspace, run `pnpm exec oxlint apps/web --max-warnings 0`, replacing `apps/web` with `apps/docs` or `packages/ui` as needed.
 
-## Skill coverage
+## Conventions plugin
 
-Skill enforcement uses rules shipped in Oxlint 1.82.0 and covers only conventions those rules support. Some skill conventions remain unenforced or only partially covered.
+`conventions.ts` registers 29 rules implemented in `conventions/javascript.ts`, `conventions/react.ts`, and `conventions/next.ts`. They use Oxlint's [supported JavaScript plugin API](https://oxc.rs/docs/guide/usage/linter/writing-js-plugins.html). There is no separate build step or compiler installation.
 
-The [Adding Linter Rules guide](https://oxc.rs/docs/contribute/linter/adding-rules.html) describes Rust contributions inside the Oxc repository. This project consumes the published binary; adding a Rust file here would not register a rule in that binary. No Oxc fork or replacement implementation is included.
+- `base.ts` enables JavaScript/TypeScript conventions, including `conventions/named-default-const` in place of `import/no-anonymous-default-export`.
+- `next.ts` adds React and Next App Router checks.
+- `react-internal.ts` adds React checks. Native styling is unaffected unless `settings.conventions.tailwind` is enabled.
+- `packages/ui/src/components/**` contains installed shadcn components. Its override disables every `conventions/*` rule, including future additions. Preserve the generated file structure and code; only apply formatter changes there. Existing native and shadcn lint checks remain enabled with the authoring exceptions above.
+- The presets take `printWidth` from the root Oxfmt configuration. A consumer with a different formatter override must supply the corresponding `settings.conventions.printWidth` in its matching lint override.
+- `sourceAlias` configures cross-directory imports, `renderModule` identifies the shared render helper, and `rootClass` enables the optional component-name class convention. It is off here because the repository does not use that pattern.
+
+Current-file checks use Oxlint's in-memory AST, including unsaved editor source. Companion checks read sibling type/test files and shared route types, parsing those saved files with the published `oxc-parser` package. They do not write files or launch a formatter. Companion changes require rerunning lint on affected components; saved files are the source for cross-file checks. Parsing failures fail lint with the companion filename.
+
+`--fix` handles spacing, compact object/type layouts, multiline arrow bodies, missing conditional braces, and simple expression-only trailing guards. It never moves declarations, extracts strings, renames components, generates tests, or rewrites props. Some fixes expose another check, and Oxlint can leave unfixed diagnostics. Review these, format, and run quality again. There is no custom retry loop.
+
+The [coverage table](SKILL-COVERAGE.md) lists every rule, its boundaries, and the remaining human checks. Oxfmt owns final layout. Nonempty interfaces are a documented formatter conflict, so the plugin does not force them onto one line. No rule claims to prove behavioral equivalence, helper purity, useful tests, or the best component decomposition.
+
+### CI
+
+The [workflow](../../.github/workflows/lint.yml) installs Node and pnpm, then runs lint, formatting, type checks, and the rule integration suite on Ubuntu and macOS. The normal frozen dependency install provides the parser's platform package. No local native artifact is built or cached. Run `pnpm install --frozen-lockfile` and `pnpm test:lint-config` to reproduce the lint setup locally.
 
 ## Verification
 

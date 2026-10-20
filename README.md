@@ -22,7 +22,7 @@ This Turborepo includes the following packages/apps:
 - `@repo/oxlint-config`: shared Oxlint configurations and rule tests
 - `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+Apps, shared packages, and custom lint rules use [TypeScript](https://www.typescriptlang.org/).
 
 ### Utilities
 
@@ -37,7 +37,7 @@ This Turborepo has some additional tools already setup for you:
 Use Node.js 22.18+ on the 22.x release line, or Node.js 24+, to load the TypeScript lint configurations.
 
 - `pnpm lint` checks the repository using the root configuration and each workspace's nearest configuration. Any warning fails the command.
-- `pnpm lint:fix` runs Oxlint's safe fixes directly. `pnpm fix` runs lint fixes, then Oxfmt through Turbo; remaining lint violations stop the pipeline.
+- `pnpm lint:fix` runs Oxlint's safe fixes. `pnpm fix` runs lint fixes, then Oxfmt through Turbo; remaining lint violations stop the pipeline.
 - `pnpm check-format` checks formatting; `pnpm format` applies it.
 - `pnpm check-types` runs TypeScript.
 - `pnpm test:lint-config` verifies lint rules and formatting. These checks also run with `pnpm test`.
@@ -48,9 +48,9 @@ Following the [Turborepo Oxc guide](https://turborepo.dev/docs/guides/tools/oxc)
 - `pnpm exec turbo run quality:fix` runs the same lint and formatting fix pipeline. Fix tasks are not cached.
 - `pnpm exec turbo run lint` and `pnpm exec turbo run check-format` run either check through Turbo.
 
-`pnpm lint`, `pnpm lint:fix`, `pnpm format`, and `pnpm check-format` run the tools directly. `pnpm format` only formats files; `pnpm exec turbo run format` also runs lint fixes first. Package filters do not narrow these root tasks to individual workspaces.
+`pnpm lint` and `pnpm lint:fix` run Oxlint directly. `pnpm format` and `pnpm check-format` run Oxfmt directly. `pnpm format` only formats files; `pnpm exec turbo run format` also runs lint fixes first. Package filters do not narrow these root tasks to individual workspaces.
 
-Formatting uses a 120-character width, double quotes, semicolons, two-space indentation, and no trailing commas. Skill checks use existing native Oxlint rules and cover only conventions those rules support. No custom source-rewriting scripts are used.
+Formatting uses a 120-character width, double quotes, semicolons, two-space indentation, and no trailing commas. Native Oxlint checks and the TypeScript `conventions` plugin enforce the repository's coding conventions. Rules use Oxlint diagnostics and safe fixes; structural and behavior-sensitive changes require review. See [the rule setup](packages/oxlint-config/README.md#conventions-plugin) and [coverage and limits](packages/oxlint-config/SKILL-COVERAGE.md).
 
 See [the lint configuration notes](packages/oxlint-config/README.md) for configuration details and JavaScript plugins.
 

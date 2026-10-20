@@ -5,6 +5,7 @@
   "private": true,
   "exports": {
     "./base": "./base.ts",
+    "./conventions": "./conventions.ts",
     "./next": "./next.ts",
     "./react-internal": "./react-internal.ts"
   },
@@ -13,14 +14,15 @@
     "@shadcn/lint": "^0.2.1",
     "eslint-import-resolver-typescript": "^4.4.5",
     "eslint-plugin-import": "^2.32.0",
-    "eslint-plugin-turbo": "^2.11.8"
+    "eslint-plugin-turbo": "^2.11.8",
+    "oxc-parser": "0.154.0"
   },
   "scripts": {
     "test": "node --test test/*.test.ts",
     "check-types": "tsc --noEmit"
   },
   "peerDependencies": {
-    "oxlint": "^1.82.0"
+    "oxlint": "^1.88.0"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",

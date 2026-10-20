@@ -65,10 +65,17 @@ export default Example;
         assert.ifError(error);
         assert.equal(stderr, "");
         const { diagnostics }: { diagnostics: { code: string; severity: string }[] } = JSON.parse(stdout);
-        const actual = [...new Set(diagnostics.map(diagnostic => normalizeRule(diagnostic.code)))].sort();
+        const shadcn = diagnostics.filter(diagnostic => diagnostic.code.startsWith("shadcn"));
+        const actual = [...new Set(shadcn.map(diagnostic => normalizeRule(diagnostic.code)))].sort();
         assert.deepEqual(actual, code === invalidCode ? expected : [], location);
-        assert.ok(diagnostics.every(diagnostic => diagnostic.severity === "error"));
-        assert.equal(status, code === invalidCode ? 1 : 0, stdout);
+        assert.ok(shadcn.every(diagnostic => diagnostic.severity === "error"));
+        const conventions = diagnostics.filter(diagnostic => diagnostic.code.startsWith("conventions"));
+        if (location === "packages/ui/src/components") {
+          assert.deepEqual(conventions, [], "Installed shadcn components keep their generated structure");
+        } else {
+          assert.ok(conventions.length > 0, `Conventions still apply in ${location}`);
+        }
+        assert.equal(status, diagnostics.length ? 1 : 0, stdout);
       }
     }
   } finally {
@@ -151,17 +158,19 @@ test("official CLI fixes braces and type imports without a custom fixer", () => 
   const filename = path.join(directory, "fixture.ts");
   const config = path.join(repository, "packages/oxlint-config/base.ts");
   const code =
-    'import { ReactNode } from "react";\nexport type Value = ReactNode;\nexport function run(ready: boolean) { if (ready)\n console.log(ready); }\n';
+    'import { ReactNode } from "react";\nexport type Value = ReactNode;\nexport function run(ready: boolean) {\n if (ready)\n console.log(ready);\n\n return;\n}\n';
   try {
     writeFileSync(filename, code);
     const args = [cli, filename, "--config", config, "--fix", "--max-warnings", "0"];
     const first = spawnSync(process.execPath, args, { cwd: repository, encoding: "utf8" });
-    assert.equal(first.status, 0, first.stdout + first.stderr);
+    const { status: firstStatus, stdout: firstOutput, stderr: firstError } = first;
+    assert.equal(firstStatus, 0, firstOutput + firstError);
     const fixed = readFileSync(filename, "utf8");
     assert.match(fixed, /import type \{ ReactNode \}/);
     assert.match(fixed, /if \(ready\)\s*\{/);
     const second = spawnSync(process.execPath, args, { cwd: repository, encoding: "utf8" });
-    assert.equal(second.status, 0, second.stdout + second.stderr);
+    const { status: secondStatus, stdout: secondOutput, stderr: secondError } = second;
+    assert.equal(secondStatus, 0, secondOutput + secondError);
     assert.equal(readFileSync(filename, "utf8"), fixed);
     const component = path.join(directory, "Card.tsx");
     const componentCode = "export function Card() { return <div />; }";
@@ -179,8 +188,9 @@ test("official CLI fixes braces and type imports without a custom fixer", () => 
       ],
       { cwd: repository, encoding: "utf8" }
     );
-    assert.equal(componentResult.status, 1, componentResult.stdout + componentResult.stderr);
-    assert.match(componentResult.stdout, /function-component-definition/);
+    const { status, stdout, stderr } = componentResult;
+    assert.equal(status, 1, stdout + stderr);
+    assert.match(stdout, /function-component-definition/);
     assert.equal(readFileSync(component, "utf8"), componentCode);
   } finally {
     rmSync(directory, { recursive: true, force: true });
@@ -195,32 +205,61 @@ test("native component and page limits follow nested workspace configuration", (
       const entries = [
         { filename: "Card.tsx", lines: 150, expected: ["max-lines"] },
         { filename: "Card.test.tsx", lines: 150, expected: [] },
-        { filename: "app/page.tsx", lines: 101, expected: workspace === "packages/ui" ? [] : ["max-lines"] },
-        { filename: "src/app/page.tsx", lines: 101, expected: workspace === "packages/ui" ? [] : ["max-lines"] },
+        {
+          filename: "app/page.tsx",
+          lines: 101,
+          expected:
+            workspace === "packages/ui"
+              ? []
+              : [
+                  "conventions/page-composition",
+                  "conventions/page-metadata",
+                  "conventions/shared-route-props",
+                  "max-lines"
+                ]
+        },
+        {
+          filename: "src/app/page.tsx",
+          lines: 101,
+          expected:
+            workspace === "packages/ui"
+              ? []
+              : [
+                  "conventions/page-composition",
+                  "conventions/page-metadata",
+                  "conventions/shared-route-props",
+                  "max-lines"
+                ]
+        },
         {
           filename: "Component.tsx",
           code: "export function Card() { return <div />; }",
-          expected: ["react/function-component-definition"]
+          expected: [
+            "conventions/component-render-test",
+            "conventions/component-shape",
+            "react/function-component-definition"
+          ]
         },
-        { filename: "config.ts", code: "export default {};", expected: ["import/no-anonymous-default-export"] }
+        { filename: "config.ts", code: "export default {};", expected: ["conventions/named-default-const"] }
       ];
       directories.push(directory);
       for (const entry of entries) {
         const { filename: relative, lines, code, expected } = entry;
         const filename = path.join(directory, relative);
         const input =
-          code ?? Array.from({ length: lines! }, (_, index) => `export const value${index} = ${index};`).join("\n");
+          code ?? Array.from({ length: lines! }, (_, index) => `export const value${index} = ${index};`).join("\n\n");
         mkdirSync(path.dirname(filename), { recursive: true });
         writeFileSync(filename, input);
         const result = spawnSync(process.execPath, [cli, filename, "--format", "json", "--max-warnings", "0"], {
           cwd: repository,
           encoding: "utf8"
         });
-        assert.ifError(result.error);
-        const { diagnostics }: { diagnostics: { code: string }[] } = JSON.parse(result.stdout);
+        const { error, status, stdout, stderr } = result;
+        assert.ifError(error);
+        const { diagnostics }: { diagnostics: { code: string }[] } = JSON.parse(stdout);
         const actual = [...new Set(diagnostics.map(diagnostic => normalizeRule(diagnostic.code)))].sort();
         assert.deepEqual(actual, expected, `${workspace}/${relative}`);
-        assert.equal(result.status, expected.length ? 1 : 0, result.stdout + result.stderr);
+        assert.equal(status, expected.length ? 1 : 0, stdout + stderr);
       }
     }
   } finally {

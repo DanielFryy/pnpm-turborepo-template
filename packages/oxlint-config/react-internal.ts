@@ -2,10 +2,31 @@ import { defineConfig } from "oxlint";
 
 import base from "@repo/oxlint-config/base";
 
+import formatterConfig from "../../oxfmt.config.ts";
+
 const config = defineConfig({
   extends: [base],
   plugins: ["typescript", "react"],
+  settings: {
+    conventions: {
+      printWidth: formatterConfig.printWidth,
+      sourceAlias: "@repo/ui/",
+      renderModule: "setupTests",
+      tailwind: true
+    }
+  },
   rules: {
+    "conventions/component-shape": "warn",
+    "conventions/component-files": "warn",
+    "conventions/component-props": "warn",
+    "conventions/component-render-test": "warn",
+    "conventions/component-imports": "warn",
+    "conventions/pure-helpers": "warn",
+    "conventions/jsx-handlers": "warn",
+    "conventions/conditional-jsx": "warn",
+    "conventions/tailwind-classname": "warn",
+    "conventions/jsx-prop-spreads": "warn",
+    "conventions/component-length": "warn",
     "no-extra-boolean-cast": "warn",
     "no-unused-vars": [
       "warn",

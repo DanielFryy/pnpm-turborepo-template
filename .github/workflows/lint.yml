@@ -1,0 +1,33 @@
+name: Lint and convention rules
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm check-format
+      - run: pnpm check-types
+      - name: Test convention rules and Oxlint integration
+        run: pnpm test:lint-config
+      - name: Test applications and shared UI
+        run: pnpm --filter web --filter docs --filter @repo/ui test

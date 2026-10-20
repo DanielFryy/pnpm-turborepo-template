@@ -1,13 +1,17 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "oxlint";
 
+import formatterConfig from "../../oxfmt.config.ts";
+
 const config = defineConfig({
   plugins: ["typescript", "react", "import"],
   categories: { correctness: "off" },
   jsPlugins: [
+    { name: "conventions", specifier: fileURLToPath(new URL("./conventions.ts", import.meta.url)) },
     fileURLToPath(import.meta.resolve("eslint-plugin-turbo")),
     fileURLToPath(import.meta.resolve("@shadcn/lint"))
   ],
+  settings: { conventions: { printWidth: formatterConfig.printWidth } },
   rules: {
     "shadcn/no-restyle": ["error", { allow: ["layout"] }],
     "shadcn/no-raw-colors": "error",
@@ -15,7 +19,18 @@ const config = defineConfig({
     "shadcn/no-inline-styles": "error",
     "shadcn/require-static-classes": "error",
     curly: ["warn", "multi-line"],
-    "import/no-anonymous-default-export": ["warn", { allowCallExpression: false }],
+    "conventions/named-default-const": "warn",
+    "conventions/blank-lines": "warn",
+    "conventions/declaration-order": "warn",
+    "conventions/long-inline-strings": "warn",
+    "conventions/compact-layout": "warn",
+    "conventions/object-parameters": "warn",
+    "conventions/repeated-property-access": "warn",
+    "conventions/destructuring-width": "warn",
+    "conventions/guard-clauses": "warn",
+    "conventions/conditional-braces": "warn",
+    "conventions/multiline-functions": "warn",
+    "conventions/object-functions": "warn",
     "import/consistent-type-specifier-style": ["warn", "prefer-top-level"],
     "typescript/consistent-type-imports": [
       "warn",

@@ -3,11 +3,38 @@ import { defineConfig } from "oxlint";
 
 import base from "@repo/oxlint-config/base";
 
+import formatterConfig from "../../oxfmt.config.ts";
+
 const config = defineConfig({
   extends: [base],
   plugins: ["typescript", "import", "react", "nextjs", "jsx-a11y"],
   jsPlugins: [{ name: "workspace", specifier: fileURLToPath(new URL("./plugins.ts", import.meta.url)) }],
+  settings: {
+    conventions: {
+      printWidth: formatterConfig.printWidth,
+      sourceAlias: "@/",
+      renderModule: "setupTests",
+      tailwind: true
+    }
+  },
   rules: {
+    "conventions/component-shape": "warn",
+    "conventions/component-files": "warn",
+    "conventions/component-props": "warn",
+    "conventions/component-render-test": "warn",
+    "conventions/component-imports": "warn",
+    "conventions/pure-helpers": "warn",
+    "conventions/jsx-handlers": "warn",
+    "conventions/conditional-jsx": "warn",
+    "conventions/tailwind-classname": "warn",
+    "conventions/jsx-prop-spreads": "warn",
+    "conventions/component-length": "warn",
+    "conventions/server-page": "warn",
+    "conventions/page-metadata": "warn",
+    "conventions/page-composition": "warn",
+    "conventions/shared-route-props": "warn",
+    "conventions/route-props": "warn",
+    "conventions/client-boundary": "warn",
     "no-unused-vars": [
       "warn",
       {
