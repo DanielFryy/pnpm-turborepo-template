@@ -20,12 +20,12 @@
   },
   "devDependencies": {
     "husky": "^9.1.7",
-    "oxfmt": "^0.73.0",
-    "oxlint": "^1.88.0",
-    "turbo": "^2.11.8",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "turbo": "^2.11.15",
     "typescript": "^7.0.2"
   },
-  "packageManager": "pnpm@12.11.2",
+  "packageManager": "pnpm@12.29.0",
   "engines": {
     "node": "^22.18.0 || >=24.0.0"
   }

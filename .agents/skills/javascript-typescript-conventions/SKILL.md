@@ -1,6 +1,6 @@
 ---
 name: javascript-typescript-conventions
-description: Apply JavaScript and TypeScript conventions for blank lines, declaration order, default exports, compact objects and types, destructuring, long strings, function bodies, and conditional braces when writing or reviewing JS, TS, JSX, or TSX.
+description: Apply JavaScript and TypeScript conventions for blank lines, declaration order, default exports, dependency wiring, compact objects and types, named object parameter types, destructuring, long strings, function bodies, conditional braces, and nested ternaries when writing or reviewing JS, TS, JSX, or TSX.
 ---
 
 # JavaScript and TypeScript conventions
@@ -67,6 +67,20 @@ const projectConfig = defineConfig(config);
 export default projectConfig;
 ```
 
+## Dependency wiring
+
+When a function registers or wires dependencies, assign each factory result to a descriptive local `const` in dependency order. Pass those bindings to subsequent factories, using property shorthand when the names match. Never nest factory calls in another factory's arguments, even when they fit on one line. Assign the final result to its own `const` and return that identifier.
+
+```ts
+export const registerReportExporter = () => {
+  const rowReader = createRowReader({ database });
+  const reportBuilder = createReportBuilder({ rowReader, clock });
+  const reportExporter = createReportExporter({ reportBuilder, storage });
+
+  return reportExporter;
+};
+```
+
 ## Formatter and line width
 
 Use the project's configured formatter, such as Prettier, oxfmt, Biome, or another formatter. Read its configuration and any overrides or command options that apply to the file to determine the effective print width or line width. If no width is configured, use that formatter's default. If no formatter is configured, follow the project's documented line-width convention or surrounding code style.
@@ -109,29 +123,46 @@ JSON.stringify({
 
 Apply the same one-line rule to TypeScript object type literals, type aliases, and interface declarations. Keep them on one line when the complete resulting line fits within the project's line width, including indentation, declaration names, generic wrappers such as `Readonly<...>`, and surrounding syntax. Apply the rule to nested types independently, and preserve comments and content that require line breaks.
 
-When an inline parameter type fits, also collapse the surrounding function signature onto one line if the entire signature through the opening body brace fits. A multiline function body does not require a multiline signature. Preserve the existing type structure and follow the project's formatter for member separators.
+Follow the project's formatter for member separators. With a named object parameter type, keep the function signature on one line when it fits through the opening body brace, even when the body spans multiple lines.
 
 ```ts
-type LayoutProps = Readonly<{ children: React.ReactNode; }>;
-
 interface NamedItem { name: string; }
-```
 
-```tsx
-const RootLayout = (props: Readonly<{ children: React.ReactNode; }>) => {
-  const { children } = props;
+const getName = (item: Readonly<NamedItem>) => {
+  const { name } = item;
 
-  return (
-    <html lang="en">
-      <body>{children}</body>
-    </html>
-  );
+  return name;
 };
 ```
 
 ## Object parameters
 
+When a function needs more than one argument, accept a single object parameter named `params` or `config` instead of multiple positional parameters. Exempt callbacks and APIs whose signatures are defined externally, such as array method callbacks, event handlers, and library APIs requiring positional arguments.
+
 Accept each object parameter by name and destructure it inside the function body. Never destructure an object in a function signature.
+
+In TypeScript, give each object parameter a named type or interface. Extract any object type literal from the parameter annotation, even when it fits on one line or appears inside a wrapper such as `Readonly<...>`. Place the declaration alongside the function or in a dedicated types file, following the project's conventions.
+
+```ts
+// Avoid positional arguments
+const formatName = (name: string, prefix: string) => `${prefix}${name}`;
+
+// Avoid an inline object parameter type
+const formatName = (params: { name: string; prefix: string; }) => {
+  const { name, prefix } = params;
+
+  return `${prefix}${name}`;
+};
+
+// Prefer
+type FormatNameParams = { name: string; prefix: string; };
+
+const formatName = (params: FormatNameParams) => {
+  const { name, prefix } = params;
+
+  return `${prefix}${name}`;
+};
+```
 
 ```ts
 const getLabel = (options: LabelOptions) => {
@@ -179,6 +210,26 @@ consumeRemainingOptions(rest3);
 ```
 
 These examples show the grouping pattern. Choose the number of keys per declaration to fit the configured width, including indentation and any rest binding. Create rest objects for their remaining properties, not just to wrap lines.
+
+## Nested ternary expressions
+
+Never nest a ternary (`?:`) expression in the condition or either branch of another ternary, including in JSX. Use named values for independent choices. When a branch performs work that should run only if selected, use `if` statements or early returns to preserve evaluation order.
+
+```ts
+// Avoid
+function getStockLabel(quantity: number) {
+  return quantity <= 0 ? "Sold out" : quantity < 5 ? "Low stock" : "In stock";
+}
+
+// Prefer
+function getStockLabel(quantity: number) {
+  if (quantity <= 0) return "Sold out";
+
+  if (quantity < 5) return "Low stock";
+
+  return "In stock";
+}
+```
 
 ## Guard clauses and conditional bodies
 

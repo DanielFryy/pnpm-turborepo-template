@@ -1,29 +1,33 @@
 {
-  "version": 1,
   "skills": {
     "javascript-typescript-conventions": {
-      "source": "DanielFryy/agent-skills",
-      "sourceType": "github",
+      "commit": "990fb4251184becac93552390f1625aeb779b247",
+      "computedHash": "8d47a0ad07e729f750798a29ca9ac74d889944524dbf484cdf245bd3c035ad4c",
       "skillPath": "skills/javascript-typescript-conventions/SKILL.md",
-      "computedHash": "ad88d57882fd2147e9cabe313eb7fbe70027e97e305b57d9d7d13bf64cf8d6a1"
+      "source": "DanielFryy/agent-skills",
+      "sourceType": "github"
     },
     "next-page-composition": {
-      "source": "DanielFryy/agent-skills",
-      "sourceType": "github",
+      "commit": "990fb4251184becac93552390f1625aeb779b247",
+      "computedHash": "b321aa618a18914e795f3846cf2c004028b8829e275d3d60db700c4728394659",
       "skillPath": "skills/next-page-composition/SKILL.md",
-      "computedHash": "3e2a01463327ae7ae41c639860874fcc8ea10ac201907500e6a7a26c488bf185"
+      "source": "DanielFryy/agent-skills",
+      "sourceType": "github"
     },
     "react-component-conventions": {
-      "source": "DanielFryy/agent-skills",
-      "sourceType": "github",
+      "commit": "990fb4251184becac93552390f1625aeb779b247",
+      "computedHash": "27e91eeb0ed279e057ca95ec9758b924319d06b819191ea6530a307079cd056f",
       "skillPath": "skills/react-component-conventions/SKILL.md",
-      "computedHash": "7e0a226aafece9cb46456a8292014321a15b3cff81680718e3393554340f90fb"
+      "source": "DanielFryy/agent-skills",
+      "sourceType": "github"
     },
     "unslop": {
-      "source": "cursor/plugins",
-      "sourceType": "github",
+      "commit": "c49a83a23da9d0c91acaa9be218beeee1708e908",
+      "computedHash": "4bbcb6719a8f0f6f7fb46752e1c360791d7758a837708e300a06fc7d6907938c",
       "skillPath": "pstack/skills/unslop/SKILL.md",
-      "computedHash": "3b8676e7461f44026b4d555ff0f3369a761df6033b9b9e2cd5152693cb20fbb2"
+      "source": "cursor/plugins",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

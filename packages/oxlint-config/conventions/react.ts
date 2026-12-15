@@ -403,13 +403,11 @@ const handlers = rule(
       if (!local) return;
       const suffix = `${node.name.name.slice(2)}Handler`;
 
-      if (
-        !(
-          !expression.name.endsWith(suffix) ||
-          expression.name.length === suffix.length ||
-          !/^[a-z]/.test(expression.name)
-        )
-      ) {
+      if (!(
+        !expression.name.endsWith(suffix) ||
+        expression.name.length === suffix.length ||
+        !/^[a-z]/.test(expression.name)
+      )) {
         return;
       }
 
