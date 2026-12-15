@@ -23,6 +23,7 @@ export const Wrapper = (props: WrapperProps) => {
   return <Providers>{children}</Providers>;
 };
 
+// oxlint-disable-next-line conventions/single-object-parameter -- Match Testing Library's render(ui, options) API.
 export const render = (ui: ReactElement, options: RenderOptions = {}): ReturnType<typeof rtlRender> => {
   const { ...returnOptions } = options;
 

@@ -95,7 +95,12 @@
     "name": "dependencies",
     "code": "import { useEffect } from \"react\";\nexport function Component(props: { value: string }) { useEffect(() => { console.log(props.value); }, []); return null; }",
     "extension": "tsx",
-    "expected": ["conventions/blank-lines", "react/exhaustive-deps", "react/function-component-definition"]
+    "expected": [
+      "conventions/blank-lines",
+      "conventions/named-parameter-types",
+      "react/exhaustive-deps",
+      "react/function-component-definition"
+    ]
   },
   {
     "scope": "next",
@@ -297,7 +302,12 @@
     "name": "dependencies",
     "code": "import { useEffect } from \"react\";\nexport function Component(props: { value: string }) { useEffect(() => { console.log(props.value); }, []); return null; }",
     "extension": "tsx",
-    "expected": ["conventions/blank-lines", "react/exhaustive-deps", "react/function-component-definition"]
+    "expected": [
+      "conventions/blank-lines",
+      "conventions/named-parameter-types",
+      "react/exhaustive-deps",
+      "react/function-component-definition"
+    ]
   },
   {
     "scope": "ui",
@@ -510,6 +520,20 @@
     "name": "convention rejects parameter destructuring",
     "code": "export const run = ({ value }: { value: string }) => value;",
     "extension": "ts",
-    "expected": ["conventions/object-parameters"]
+    "expected": ["conventions/named-parameter-types", "conventions/object-parameters"]
+  },
+  {
+    "scope": "next",
+    "name": "reject positional arguments and nested ternaries",
+    "code": "export const format = (a: boolean, b: boolean) => a ? 1 : b ? 2 : 3;",
+    "extension": "ts",
+    "expected": ["conventions/no-nested-ternary", "conventions/single-object-parameter"]
+  },
+  {
+    "scope": "ui",
+    "name": "reject inline dependency factories",
+    "code": "export const registerApp = () => createApp({ db: createDb() });",
+    "extension": "ts",
+    "expected": ["conventions/dependency-wiring"]
   }
 ]

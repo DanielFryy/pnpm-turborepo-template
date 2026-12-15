@@ -52,7 +52,7 @@ Run `pnpm lint` or `pnpm exec turbo run quality` from the repository root. To ch
 
 ## Conventions plugin
 
-`conventions.ts` registers 29 rules implemented in `conventions/javascript.ts`, `conventions/react.ts`, and `conventions/next.ts`. They use Oxlint's [supported JavaScript plugin API](https://oxc.rs/docs/guide/usage/linter/writing-js-plugins.html). There is no separate build step or compiler installation.
+`conventions.ts` registers 33 rules implemented in [the conventions directory](conventions). They use Oxlint's [supported JavaScript plugin API](https://oxc.rs/docs/guide/usage/linter/writing-js-plugins.html). There is no separate build step or compiler installation.
 
 - `base.ts` enables JavaScript/TypeScript conventions, including `conventions/named-default-const` in place of `import/no-anonymous-default-export`.
 - `next.ts` adds React and Next App Router checks.

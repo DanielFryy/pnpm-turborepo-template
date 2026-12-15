@@ -62,11 +62,15 @@ export const unexport = (node: Node): Node => {
   return node.type === "ExportNamedDeclaration" && node.declaration ? node.declaration : node;
 };
 
-export const binding = (
-  context: Context,
-  node: Node,
-  name: string
-): ReturnType<Context["sourceCode"]["getScope"]>["variables"][number] | undefined => {
+type BindingParams = { context: Context; node: Node };
+
+type Variable = ReturnType<Context["sourceCode"]["getScope"]>["variables"][number];
+
+export const binding = (params: BindingParams): Variable | undefined => {
+  const { context, node } = params;
+
+  if (node.type !== "Identifier") return undefined;
+  const { name } = node;
   let scope: ReturnType<Context["sourceCode"]["getScope"]> | null = context.sourceCode.getScope(node);
   while (scope) {
     const variable = scope.set.get(name);
@@ -136,28 +140,38 @@ export const sourceRoot = (filename: string) => {
   return app >= 0 ? normalized.slice(0, app) : path.dirname(filename);
 };
 
-export const resolveSource = (filename: string, specifier: string, alias = "@/") => {
-  const base = specifier.startsWith(".")
-    ? path.resolve(path.dirname(filename), specifier)
-    : specifier.startsWith(alias)
-      ? path.join(sourceRoot(filename), specifier.slice(alias.length))
-      : undefined;
+type ResolveSourceParams = { filename: string; specifier: string; alias?: string };
 
-  if (!base) return undefined;
+export const resolveSource = (params: ResolveSourceParams) => {
+  const { filename, specifier, alias = "@/" } = params;
+  let base: string;
+  if (specifier.startsWith(".")) {
+    base = path.resolve(path.dirname(filename), specifier);
+  } else if (specifier.startsWith(alias)) {
+    base = path.join(sourceRoot(filename), specifier.slice(alias.length));
+  } else {
+    return undefined;
+  }
 
   return [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`].find(
     candidate => existsSync(candidate) && statSync(candidate).isFile()
   );
 };
 
-export const rule = (message: string, create: Create, fixable = false): Rule => {
-  return {
-    meta: {
-      type: "suggestion",
-      schema: [],
-      messages: { convention: message },
-      ...(fixable ? { fixable: "code" as const } : {})
-    },
-    create
+type RuleConfig = { message: string; fixable?: boolean };
+
+export const rule = (config: RuleConfig) => {
+  const { message, fixable } = config;
+
+  return (create: Create): Rule => {
+    return {
+      meta: {
+        type: "suggestion",
+        schema: [],
+        messages: { convention: message },
+        ...(fixable ? { fixable: "code" as const } : {})
+      },
+      create
+    };
   };
 };

@@ -60,6 +60,26 @@ const cases: Record<string, { valid: string[]; invalid: string; output?: string;
     valid: ["const run = options => { const {value} = options; return value; };"],
     invalid: "const run = ({value}) => value;"
   },
+  "single-object-parameter": {
+    valid: ["const format = (params: FormatParams) => params.name;", "items.map((item, index) => item + index);"],
+    invalid: "function format(name: string, prefix = '') { return prefix + name; }"
+  },
+  "named-parameter-types": {
+    valid: ["const read = (config: Readonly<Config>) => config.name;"],
+    invalid: "const read = (config: Readonly<{name: string}>) => config.name;"
+  },
+  "no-nested-ternary": {
+    valid: ["const label = ok ? 'yes' : 'no';", "const view = a ? <A/> : <B/>;"],
+    invalid: "const view = ok ? <Card>{open ? 'open' : 'closed'}</Card> : null;"
+  },
+  "dependency-wiring": {
+    valid: [
+      "function registerApp() { const db = createDb(); const app = createApp({ db }); return app; }",
+      "const label = format(trim(input));"
+    ],
+    invalid: "const registerApp = () => createApp({ db: createDb() });",
+    count: 2
+  },
   "repeated-property-access": {
     valid: [
       "const run = obj => { obj.run(); obj.run(); };",
@@ -168,22 +188,23 @@ writeFileSync(
 writeFileSync(path.join(directory, "src/types/App.types.ts"), sharedRouteTypesSource);
 after(() => rmSync(directory, { recursive: true, force: true }));
 
+const fixtureFiles: Record<string, string> = {
+  "pure-helpers": helpers,
+  "route-props": layout,
+  "server-page": page,
+  "page-metadata": page,
+  "page-composition": page,
+  "shared-route-props": page
+};
+const invalidFiles: Record<string, string> = {
+  "component-render-test": path.join(directory, "src/components/Missing/Missing.tsx"),
+  "shared-route-props": path.join(directory, "other/app/page.tsx")
+};
+
 for (const [name, entry] of Object.entries(cases)) {
   const { valid, invalid, count, output } = entry;
-  const filename =
-    name === "pure-helpers"
-      ? helpers
-      : name === "route-props"
-        ? layout
-        : ["server-page", "page-metadata", "page-composition", "shared-route-props"].includes(name)
-          ? page
-          : component;
-  const invalidFilename =
-    name === "component-render-test"
-      ? path.join(directory, "src/components/Missing/Missing.tsx")
-      : name === "shared-route-props"
-        ? path.join(directory, "other/app/page.tsx")
-        : filename;
+  const filename = fixtureFiles[name] ?? component;
+  const invalidFilename = invalidFiles[name] ?? filename;
   const tester = new RuleTester({ languageOptions: { parserOptions: { lang: "tsx" } } });
   tester.run(`conventions/${name}`, rules[name]!, {
     valid: valid.map(code => {
@@ -236,6 +257,66 @@ const invalidExportCases = [
   "{ const value = 1; } export default value;",
   "interface value {} let value = 1; export default value;"
 ];
+
+edgeTester.run("callbacks and externally defined signatures", rules["single-object-parameter"]!, {
+  valid: [
+    "function mapItem(item, index) { return item + index; } items.map(mapItem);",
+    "const onChange = (event, value) => save(value); const input = <Input onChange={onChange}/>;",
+    "const fn: typeof libraryFn = (a, b) => libraryFn(a, b);",
+    "function read(this: Context, value: string) { return value; }",
+    "new Promise((resolve, reject) => run(resolve, reject));",
+    "class Example extends Base { override save(id, data) {} }"
+  ],
+  invalid: [
+    "const sum = (a, b) => a + b;",
+    "const sum = function(a, b) { return a + b; };",
+    "class Example { save(id, data) {} }",
+    "function format(this: Context, a: string, b?: string) {}"
+  ].map(code => ({ code, errors: [diagnostic], output: null }))
+});
+
+edgeTester.run("parameter types and defaults", rules["named-parameter-types"]!, {
+  valid: [
+    "function run(params: Params = {}) { return { ok: true }; }",
+    "const run = (value: string): { value: string } => ({ value });",
+    "function run(value = { name: 'test' }) {}"
+  ],
+  invalid: [
+    "function run(params: { name?: string } = {}) {}",
+    "class Example { constructor(private config: Readonly<{ name: string }>) {} }",
+    "const run = (params: Partial<Readonly<{ name: string }>> | undefined) => params;"
+  ].map(code => ({ code, errors: [diagnostic], output: null }))
+});
+
+edgeTester.run("ternaries inside conditions, branches and JSX", rules["no-nested-ternary"]!, {
+  valid: ["const results = [a ? b : c, d ? e : f];", "const fn = ok ? () => a ? b : c : fallback;"],
+  invalid: [
+    "const value = (a ? b : c) ? d : e;",
+    "const value = a ? b ? c : d : e;",
+    "const value = a ? b : c ? d : e;",
+    "const value = a ? b : format(c ? d : e);",
+    "const view = a ? <Card value={b ? c : d}/> : null;"
+  ].map(code => ({ code, errors: [diagnostic], output: null }))
+});
+
+edgeTester.run("ordered factory bindings and shorthand", rules["dependency-wiring"]!, {
+  valid: [
+    "const registerApp = async () => { const app = await setup.createApp(); return app; };",
+    "const registerApp = () => { const app = createApp({ database: db }); return app; };",
+    "const registerApp = () => { const app = createApp({ load: () => createDb() }); return app; };",
+    "const format = () => render(lookup(item));"
+  ],
+  invalid: [
+    "function registerApp() { return createApp(); }",
+    "const registerApp = async () => await factories.createApp();",
+    "function wireApp() { let app = buildApp(); return app; }",
+    "const app = createApp(makeDb());",
+    "function registerApp() { const db = createDb(); return { db }; }",
+    "function start() { const db = createDb(); return createApp({ db }); }",
+    "function registerApp() { const app = createApp({ db: db }); return app; }",
+    "function registerApp() { const app = createApp({ db }); const db = createDb(); return app; }"
+  ].map(code => ({ code, errors: [diagnostic], output: null }))
+});
 
 edgeTester.run("named exports, types, and scopes", rules["named-default-const"]!, {
   valid: [
@@ -319,10 +400,10 @@ it("loads conventions in every workspace and respects disable comments without r
       const args = [cli, filename, "--fix", "--format", "json", "--max-warnings", "0"];
       const result = spawnSync(process.execPath, args, { cwd: repository, encoding: "utf8" });
       const { status, stdout, stderr } = result;
-      const { diagnostics } = JSON.parse(stdout);
+      const { diagnostics }: { diagnostics: { code: string }[] } = JSON.parse(stdout);
       assert.equal(status, 1, stdout + stderr);
       assert.deepEqual(
-        diagnostics.map((item: { code: string }) => item.code),
+        diagnostics.map(item => item.code),
         ["conventions(named-default-const)"]
       );
       assert.equal(readFileSync(filename, "utf8"), code);
